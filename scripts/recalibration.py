@@ -20,9 +20,10 @@ import pandas as pd
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import reproduce
-from plumbline import config, observe, recalibrate
+from plumbline import config, dataset, observe, recalibrate
 
 ROOT = Path(__file__).resolve().parents[1]
+NO_HALF_VENUE = f"{dataset.NOFLOOR_VENUE}, no 50c quotes"
 
 
 def figure(curve: pd.DataFrame, path: Path) -> None:
@@ -60,7 +61,13 @@ def main() -> None:
     obs = pd.concat(
         [observe.build_table(pairs), observe.build_table(free_pairs)], ignore_index=True
     )
-    table = recalibrate.out_of_sample_table(obs, n_boot, config.SEED)
+    # Check: the no-floor sample without the quotes at exactly 50c, which are mostly
+    # empty books. Kept as its own venue label so the rows sit beside the others.
+    free = obs[obs["venue"] == dataset.NOFLOOR_VENUE]
+    no_half = free[free["price"] != 0.5].assign(venue=NO_HALF_VENUE)
+    table = recalibrate.out_of_sample_table(
+        pd.concat([obs, no_half], ignore_index=True), n_boot, config.SEED
+    )
     reproduce.write_table(out, "recalibration", table)
     figure(recalibrate.curves(obs), out / "recalibration.png")
     print(f"wrote recalibration table ({len(table)} rows) and figure to {out}")
