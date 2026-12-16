@@ -183,6 +183,24 @@ Seven days before close, live prices (`results/by_category.md`). Categories with
 
 On Kalshi the slope is near 1.2 in sports, economics and politics, and culture, the largest category, pulls the venue's figure down. Sports on Polymarket has the least skill and the lowest slope. These are nine intervals with no correction, and the Polymarket rows are the high-volume sample.
 
+### Recalibrating on one half and scoring on the other (added 2026-12-16)
+
+The reliability term in `results/brier.md` is measured on the same markets it describes. As a stricter check, I fitted an isotonic map from price to win rate on half of each venue's clusters and scored it on the other half, which the map never saw. The halves are split two ways: clusters that closed earlier against later ones, and a seeded random half. A cluster is always wholly on one side. A negative change means the recalibrated price scores better than the market's own price. Intervals are 95%, from 2,000 bootstrap resamples of the scored clusters with the fitted map held fixed.
+
+| Venue, seven days, live prices | Brier of the price | Change, earlier fit, later scored | Change, random half | Change in sample |
+| --- | --- | --- | --- | --- |
+| Kalshi | 0.151 / 0.155 | +0.0023 (-0.0002 to 0.0046) | +0.0030 (0.0005 to 0.0055) | -0.0048 / -0.0050 |
+| Polymarket, at least $100,000 | 0.215 / 0.201 | +0.0010 (-0.0012 to 0.0030) | -0.0007 (-0.0027 to 0.0013) | -0.0036 / -0.0046 |
+| Polymarket, no floor | 0.219 / 0.192 | -0.0164 (-0.0233 to -0.0091) | -0.0113 (-0.0166 to -0.0057) | -0.0077 / -0.0131 |
+
+The two Brier and in-sample columns give the time split first, then the random split, since each scores a different half.
+
+On Kalshi and the high-volume Polymarket sample, recalibration never helped on unseen markets. Across 24 rows (two venues, three horizons, live and all prices, two splits) the change runs from -0.0007 to +0.0037. No interval is below zero and five are above it: in those five the map made the unseen markets score worse. In sample, the same maps all looked better, by 0.002 to 0.007. The favourite-longshot lean on Kalshi and the opposite lean in high-volume Polymarket are not stable enough for a fitted correction to carry over. That fits the headline that the prices are nearly calibrated. It also means the in-sample reliability terms, already small, overstate how much any correction could recover.
+
+The no-floor Polymarket sample is the exception. Recalibration lowered its Brier score on unseen markets in 7 of 12 rows, by 0.0095 to 0.0164 at seven days, and its reliability term on the scored half fell from 0.021 to 0.005 (time split) and from 0.014 to 0.003 (random split). That sample includes the thinly traded markets quoted at exactly 50 cents, and the map learns to discount them, so the gain comes from empty books.
+
+`uv run python scripts/recalibration.py` rebuilds `results/recalibration.csv` and `results/recalibration.png` from the cached download in under a minute, with no network. `--fast` runs it on simulated markets.
+
 ## Which markets have history
 
 - Polymarket price history starts in late 2022. Of 28 sampled markets that closed in 2022, 3 returned any history. From 2023 on, 97% to 100% do. The earliest price in any fetched history is from 2022-11-18.
